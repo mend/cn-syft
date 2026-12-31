@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"golang.org/x/mod/module"
+	"golang.org/x/mod/semver"
 
 	"github.com/anchore/syft/internal"
 	"github.com/anchore/syft/internal/log"
@@ -264,7 +265,8 @@ func (c *goBinaryCataloger) makeGoMainPackage(ctx context.Context, resolver file
 		symbols,
 	)
 
-	if mod.Main.Version == devel {
+	switch {
+	case mod.Main.Version == devel:
 		version := c.findMainModuleVersion(&m, gbs, reader)
 
 		if version != "" {
@@ -274,6 +276,10 @@ func (c *goBinaryCataloger) makeGoMainPackage(ctx context.Context, resolver file
 			version = ensurePrefix(version, "v")
 		}
 		mod.Main.Version = version
+	case c.mainModuleVersion.FromLDFlags && module.IsPseudoVersion(mod.Main.Version):
+		if version := ldflagsVersionForPseudoVersion(&m, mod.Main.Version); version != "" {
+			mod.Main.Version = version
+		}
 	}
 
 	main := c.newGoBinaryPackage(
@@ -338,6 +344,20 @@ func (c *goBinaryCataloger) findMainModuleVersion(metadata *pkg.GolangBinaryBuil
 	}
 
 	return ""
+}
+
+// ldflagsVersionForPseudoVersion returns the ldflags release version for a main module that Go stamped with a
+// pseudo-version, when the two disagree on the major version. This happens for v2+ modules whose module path
+// lacks the /vN suffix: Go cannot use the release tags, so the pseudo-version is derived from an old v0/v1 tag
+// (e.g. zitadel v4.22.1 is stamped as v1.80.0-v2.20.0.20261216070457-1b27e35f3973) and would match
+// vulnerabilities fixed long ago. Same-major pseudo-versions are left as-is.
+func ldflagsVersionForPseudoVersion(metadata *pkg.GolangBinaryBuildinfoEntry, pseudoVersion string) string {
+	ldflags, _ := metadata.BuildSettings.Get("-ldflags")
+	_, fullVersion := extractVersionFromLDFlags(ldflags, metadata.MainModule)
+	if !semver.IsValid(fullVersion) || semver.Major(fullVersion) == semver.Major(pseudoVersion) {
+		return ""
+	}
+	return fullVersion
 }
 
 func extractVersionFromContents(reader io.Reader) string {

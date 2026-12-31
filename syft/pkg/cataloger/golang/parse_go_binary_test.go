@@ -474,6 +474,162 @@ func TestBuildGoPkgInfo(t *testing.T) {
 			},
 		},
 		{
+			name: "replace pseudo version with ldflags version when major versions differ (v2+ module without /vN suffix)",
+			mod: &extendedBuildInfo{
+				BuildInfo: &debug.BuildInfo{
+					GoVersion: goCompiledVersion,
+					Main:      debug.Module{Path: "github.com/zitadel/zitadel", Version: "v1.80.0-v2.20.0.20261216070457-1b27e35f3973"},
+					Settings: []debug.BuildSetting{
+						{Key: "GOARCH", Value: archDetails},
+						{Key: "GOOS", Value: "linux"},
+						{Key: "-ldflags", Value: `-s -w -X github.com/zitadel/zitadel/cmd/build.version=v4.22.1 -X github.com/zitadel/zitadel/cmd/build.commit=1b27e35f3973`},
+					},
+				},
+				cryptoSettings: nil,
+				arch:           archDetails,
+			},
+			expected: []pkg.Package{
+				{
+					Name:     "github.com/zitadel/zitadel",
+					Language: pkg.Go,
+					Type:     pkg.GoModulePkg,
+					Version:  "v4.22.1",
+					PURL:     "pkg:golang/github.com/zitadel/zitadel@v4.22.1",
+					Locations: file.NewLocationSet(
+						file.NewLocationFromCoordinates(
+							file.Coordinates{
+								RealPath:     "/a-path",
+								FileSystemID: "layer-id",
+							},
+						).WithAnnotation(pkg.EvidenceAnnotationKey, pkg.PrimaryEvidenceAnnotation),
+					),
+					Metadata: pkg.GolangBinaryBuildinfoEntry{
+						GoCompiledVersion: goCompiledVersion,
+						Architecture:      archDetails,
+						BuildSettings: []pkg.KeyValue{
+							{
+								Key:   "GOARCH",
+								Value: archDetails,
+							},
+							{
+								Key:   "GOOS",
+								Value: "linux",
+							},
+							{
+								Key:   "-ldflags",
+								Value: `-s -w -X github.com/zitadel/zitadel/cmd/build.version=v4.22.1 -X github.com/zitadel/zitadel/cmd/build.commit=1b27e35f3973`,
+							},
+						},
+						MainModule: "github.com/zitadel/zitadel",
+					},
+				},
+			},
+		},
+		{
+			name: "keep pseudo version when ldflags version has the same major version",
+			mod: &extendedBuildInfo{
+				BuildInfo: &debug.BuildInfo{
+					GoVersion: goCompiledVersion,
+					Main:      debug.Module{Path: "github.com/zitadel/zitadel", Version: "v4.22.2-0.20261216070457-1b27e35f3973"},
+					Settings: []debug.BuildSetting{
+						{Key: "GOARCH", Value: archDetails},
+						{Key: "GOOS", Value: "linux"},
+						{Key: "-ldflags", Value: `-s -w -X github.com/zitadel/zitadel/cmd/build.version=v4.22.1 -X github.com/zitadel/zitadel/cmd/build.commit=1b27e35f3973`},
+					},
+				},
+				cryptoSettings: nil,
+				arch:           archDetails,
+			},
+			expected: []pkg.Package{
+				{
+					Name:     "github.com/zitadel/zitadel",
+					Language: pkg.Go,
+					Type:     pkg.GoModulePkg,
+					Version:  "v4.22.2-0.20261216070457-1b27e35f3973",
+					PURL:     "pkg:golang/github.com/zitadel/zitadel@v4.22.2-0.20261216070457-1b27e35f3973",
+					Locations: file.NewLocationSet(
+						file.NewLocationFromCoordinates(
+							file.Coordinates{
+								RealPath:     "/a-path",
+								FileSystemID: "layer-id",
+							},
+						).WithAnnotation(pkg.EvidenceAnnotationKey, pkg.PrimaryEvidenceAnnotation),
+					),
+					Metadata: pkg.GolangBinaryBuildinfoEntry{
+						GoCompiledVersion: goCompiledVersion,
+						Architecture:      archDetails,
+						BuildSettings: []pkg.KeyValue{
+							{
+								Key:   "GOARCH",
+								Value: archDetails,
+							},
+							{
+								Key:   "GOOS",
+								Value: "linux",
+							},
+							{
+								Key:   "-ldflags",
+								Value: `-s -w -X github.com/zitadel/zitadel/cmd/build.version=v4.22.1 -X github.com/zitadel/zitadel/cmd/build.commit=1b27e35f3973`,
+							},
+						},
+						MainModule: "github.com/zitadel/zitadel",
+					},
+				},
+			},
+		},
+		{
+			name: "keep pseudo version when ldflags have no version",
+			mod: &extendedBuildInfo{
+				BuildInfo: &debug.BuildInfo{
+					GoVersion: goCompiledVersion,
+					Main:      debug.Module{Path: "github.com/zitadel/zitadel", Version: "v1.80.0-v2.20.0.20261216070457-1b27e35f3973"},
+					Settings: []debug.BuildSetting{
+						{Key: "GOARCH", Value: archDetails},
+						{Key: "GOOS", Value: "linux"},
+						{Key: "-ldflags", Value: `-s -w -X github.com/zitadel/zitadel/cmd/build.commit=1b27e35f3973`},
+					},
+				},
+				cryptoSettings: nil,
+				arch:           archDetails,
+			},
+			expected: []pkg.Package{
+				{
+					Name:     "github.com/zitadel/zitadel",
+					Language: pkg.Go,
+					Type:     pkg.GoModulePkg,
+					Version:  "v1.80.0-v2.20.0.20261216070457-1b27e35f3973",
+					PURL:     "pkg:golang/github.com/zitadel/zitadel@v1.80.0-v2.20.0.20261216070457-1b27e35f3973",
+					Locations: file.NewLocationSet(
+						file.NewLocationFromCoordinates(
+							file.Coordinates{
+								RealPath:     "/a-path",
+								FileSystemID: "layer-id",
+							},
+						).WithAnnotation(pkg.EvidenceAnnotationKey, pkg.PrimaryEvidenceAnnotation),
+					),
+					Metadata: pkg.GolangBinaryBuildinfoEntry{
+						GoCompiledVersion: goCompiledVersion,
+						Architecture:      archDetails,
+						BuildSettings: []pkg.KeyValue{
+							{
+								Key:   "GOARCH",
+								Value: archDetails,
+							},
+							{
+								Key:   "GOOS",
+								Value: "linux",
+							},
+							{
+								Key:   "-ldflags",
+								Value: `-s -w -X github.com/zitadel/zitadel/cmd/build.commit=1b27e35f3973`,
+							},
+						},
+						MainModule: "github.com/zitadel/zitadel",
+					},
+				},
+			},
+		},
+		{
 			name: "parse main mod and replace devel version with one from ldflags without any vcs. build settings",
 			mod: &extendedBuildInfo{
 				BuildInfo: &debug.BuildInfo{

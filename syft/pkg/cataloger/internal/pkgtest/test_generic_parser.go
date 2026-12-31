@@ -424,7 +424,6 @@ func AssertPackagesEqual(t *testing.T, a, b pkg.Package, userOpts ...cmp.Option)
 		t.Errorf("unexpected packages from parsing (-expected +actual)\n%s", diff)
 	}
 }
-}
 
 func AssertPackagesEqualIgnoreLayers(t *testing.T, a, b pkg.Package, userOpts ...cmp.Option) {
 	t.Helper()
